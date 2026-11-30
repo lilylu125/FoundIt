@@ -1,18 +1,59 @@
-# FoundIt specification
+# FoundIt
+
+**One place to search every lost-and-found desk at the University of Waterloo, with verified hand-off for valuables.**
+
+**Live demo:** [foundit-six-iota.vercel.app](https://foundit-six-iota.vercel.app)
+
+Students search across the SLC, DC, Dana Porter, PAC and REV desks without an account, report lost items, and get ranked matches. Desk staff log items, track how long each item has sat at the desk, and check ownership before releasing valuables.
+
+## Highlights
+
+- Built for **Futures Lab**, the University of Waterloo x Google AI and UX prototyping program.
+- Presented at the Futures Lab symposium and at the **Google office** (November 2026) to Google employees and University of Waterloo staff.
+- The team is now working with campus staff to test FoundIt and bring it into use at university lost-and-found desks.
+
+## User research
+
+The team interviewed front-desk staff and ran prototype tests at **Dana Porter Library, DC Library, SLC Turnkey Desk and REV**. Key findings that shape the product:
+
+- Every desk already separates valuables from non-valuables and only tracks valuables, so the team is focusing FoundIt on full tracking for valuables and lighter logging for everything else.
+- Staff confirm ownership with WatCard and ID, so the team is adding a WatCard record at pickup for valuables.
+- Staff valued time and location matching and the aging inventory that shows what to move to storage or donate.
+- Students often don't know where lost and found is, so the campus map shows which buildings have a desk.
+
+## Features
+
+- **Search every desk:** filter by category, building and how long an item has waited.
+- **AI matching:** photo recognition with Gemini fills in category, colour, brand and distinctive marks, and lost reports get a match score against found items.
+- **Private ownership checks:** students only see colour, type and desk. Brand, photos and marks stay with staff.
+- **Pickup codes and return tags:** staff match a student to their item instantly. Personal `WAT-` tags let a finder notify the owner without seeing their email.
+- **Aging inventory:** items are colour-coded by days at the desk, with clear rules for long-term storage and donation.
+- **Campus map:** an OpenStreetMap view of every staffed desk.
+
+## Tech stack
+
+React, TypeScript and Vite · Tailwind CSS · Supabase (Postgres, Auth, Storage, row-level security) · Gemini · Leaflet and OpenStreetMap · Vercel
+
+## Team
+
+- **Shukun Zhang:** development
+- **Lily Lu:** main pitcher at the symposium and Google office; staff user research and prototype testing
+
+## Technical specification
 
 FoundIt is the campus lost-and-found system for the University of Waterloo. Students search every participating desk, report lost and found items, and claim belongings with a pickup code. Desk staff log inventory, enforce holding periods, and approve claims for valuable items.
 
 The running site is [https://foundit-six-iota.vercel.app](https://foundit-six-iota.vercel.app).
 
-## 1. Functional requirements
+### 1. Functional requirements
 
-### 1.1 Visitors
+#### 1.1 Visitors
 
 A visitor can browse found items without an account. Public listings show category, colour, a generic description, desk, and age. Valuable items show that generic description only. The public listing hides the name on a WatCard, the contents of a wallet, and any photo of a valuable item.
 
 Visitors can filter by category, building, and age, and open an OpenStreetMap of campus with a pin on each building.
 
-### 1.2 Students
+#### 1.2 Students
 
 A signed-in student can:
 
@@ -25,7 +66,7 @@ A signed-in student can:
 - Generate a personal return tag (`WAT-…`) for a belonging. A finder who enters the code notifies the owner. The owner's email is not shown to the finder.
 - Read an in-app inbox: match alerts, WatCard-name alerts, claim results, pickup reminders when an item is within 5 days of leaving, and a thank-you when an item the student turned in is picked up.
 
-### 1.3 Staff and administrators
+#### 1.3 Staff and administrators
 
 Staff see only their assigned desk. An administrator sees every desk.
 
@@ -39,7 +80,7 @@ Staff can:
 - Enter a pickup code, drop-off code, or return-tag code. Pickup closes the record. Drop-off accepts the item into inventory. A return tag notifies the owner.
 - Read the timeline of logs, moves, claims, and releases.
 
-### 1.4 Photo recognition
+#### 1.4 Photo recognition
 
 Uploading a photo sends it to Gemini 3.8 Flash. The model returns JSON:
 
@@ -56,7 +97,7 @@ The student or staff member confirms or edits those fields before they are saved
 
 Matching uses the saved text. It does not compare the image files themselves. A match needs the same category and a score of at least 50 from colour, subcategory, brand, distinctive words, place, and date. A score of 60 or more creates an inbox alert. Two items that share only a category and a colour stay below the threshold.
 
-### 1.5 Holding and claim rules
+#### 1.5 Holding and claim rules
 
 | Rule | Behaviour |
 | --- | --- |
@@ -68,7 +109,7 @@ Matching uses the saved text. It does not compare the image files themselves. A 
 | Staff review | Valuable items, and any second claim on an item |
 | WatCard notice | A private name that matches a profile name creates an inbox notice |
 
-## 2. Non-functional requirements
+### 2. Non-functional requirements
 
 - **Privacy.** Public rows never include WatCard names, ownership answers, or private notes. Those live in separate tables. Valuable photos go to a private bucket.
 - **Authorization in the database.** Row-level security decides who can read and write each row. A student cannot change `profiles.role` or `profiles.desk_id`. Role is not taken from editable user metadata.
@@ -78,7 +119,7 @@ Matching uses the saved text. It does not compare the image files themselves. A 
 - **No confirmation email on signup.** Accounts are created already confirmed, because the hosted mailer allows only two messages an hour.
 - **Region.** The database is in Canada (`ca-central-1`). The site is hosted on Vercel.
 
-## 3. Services
+### 3. Services
 
 FoundIt is four services. The browser talks to the web app, the photo function, and Supabase. Only the photo function talks to Gemini.
 
@@ -109,16 +150,16 @@ flowchart LR
   web --> files
 ```
 
-## 4. Data flow
+### 4. Data flow
 
-### 4.1 Create an account
+#### 4.1 Create an account
 
 1. The sign-up form calls `register_account` with name, email, password, student number, and an optional staff code.
 2. The function inserts a confirmed user and an email identity, then the new-user trigger creates a `profiles` row with role `student`.
 3. A valid staff code updates that profile to `staff` or `admin` and sets the desk. An invalid code cancels the whole signup.
 4. The browser signs in with the same email and password. No email is sent.
 
-### 4.2 Photograph and log a found item
+#### 4.2 Photograph and log a found item
 
 1. The browser compresses the photo and calls `POST /api/analyze-photo`.
 2. Gemini returns the JSON metadata. The person confirms it.
@@ -128,26 +169,26 @@ flowchart LR
 6. The same trigger scores the item against open lost reports, writes `item_matches`, and notifies owners at 60 or above.
 7. A WatCard name in `found_item_secrets` notifies every profile with that exact name.
 
-### 4.3 Lost report and match
+#### 4.3 Lost report and match
 
 1. A student inserts `lost_reports`. A reference photo, if any, is stored in `private-photos`.
 2. The insert trigger scores the report against items that are not picked up or donated.
 3. The student confirms or rejects a row in `item_matches`. Confirming opens the normal claim flow. It does not by itself transfer the item.
 
-### 4.4 Claim and pickup
+#### 4.4 Claim and pickup
 
 1. The student inserts `claims`.
 2. The trigger either approves it instantly and reserves the item, or marks the item `under-review` and keeps every active claim.
 3. Staff set the claim to `approved` or `rejected`. Approval sets the item to `ready-pickup` and issues a `WLO-` code.
 4. Staff set the item to `picked-up`. The trigger completes the claim, tells the claimant, and thanks the finder.
 
-### 4.5 Return tag
+#### 4.5 Return tag
 
 1. A student inserts `return_tags`. The database assigns a `WAT-` code.
 2. A finder inserts `tag_scans` with that code.
 3. The trigger notifies the owner. The finder receives only a success message.
 
-## 5. User control
+### 5. User control
 
 | Actor | How they get the role | What they can do |
 | --- | --- | --- |
@@ -156,33 +197,22 @@ flowchart LR
 | Staff | Staff code tied to one desk | Read and update items, secrets, and claims for that desk only |
 | Administrator | Staff code with no desk | Same staff rights at every desk |
 
-Staff codes live in `private.staff_invites`, which the Data API cannot read. Current codes:
-
-| Desk | Code |
-| --- | --- |
-| SLC Front Desk | `SLC-STAFF-2026` |
-| DC Library | `DC-STAFF-2026` |
-| Dana Porter Library | `DP-STAFF-2026` |
-| PAC Equipment Desk | `PAC-STAFF-2026` |
-| REV Front Desk | `REV-STAFF-2026` |
-| All desks | `CAMPUS-ADMIN-2026` |
-
-Change these before a real launch.
+Staff codes live in `private.staff_invites`, which the Data API cannot read. Each desk has its own code, plus one administrator code for all desks. The codes are not listed here; ask the team for demo access. Replace the demo codes seeded in the migration before a real launch.
 
 Students may update only `full_name` and `student_id` on their profile. Storage uploads must be stored in a folder named with the uploader's user id. Staff can read private photos. Everyone can read `public-photos`.
 
-## 6. Database schema
+### 6. Database schema
 
 Postgres schema `public` is exposed through the API. Schema `private` holds staff codes and the functions that enforce policy. Photos are objects in Storage, referenced by `image_path` and `image_bucket`.
 
-### 6.1 Reference
+#### 6.1 Reference
 
 | Table | Purpose | Important columns |
 | --- | --- | --- |
 | `desks` | Staffed lost-and-found counters | `id`, `name`, `building`, `room`, `hours`, `map_x`, `map_y` |
 | `buildings` | Map pins, including buildings without a desk | `id`, `short_name`, `map_x`, `map_y`, `desk_id` |
 
-### 6.2 People
+#### 6.2 People
 
 | Table | Purpose | Important columns |
 | --- | --- | --- |
@@ -191,7 +221,7 @@ Postgres schema `public` is exposed through the API. Schema `private` holds staf
 | `private.staff_invites` | Desk codes | `code`, `role`, `desk_id`, `active` |
 | `staff_redemptions` | Record of a code a user submitted | `user_id`, `code` |
 
-### 6.3 Inventory and claims
+#### 6.3 Inventory and claims
 
 | Table | Purpose | Important columns |
 | --- | --- | --- |
@@ -203,7 +233,7 @@ Postgres schema `public` is exposed through the API. Schema `private` holds staf
 
 `claims.status` is one of `pending`, `approved`, `rejected`, `completed`, `contested`.
 
-### 6.4 Reports, matches, and tags
+#### 6.4 Reports, matches, and tags
 
 | Table | Purpose | Important columns |
 | --- | --- | --- |
@@ -212,7 +242,7 @@ Postgres schema `public` is exposed through the API. Schema `private` holds staf
 | `return_tags` | Owner's sticker code | `code`, `label`, `category`, `active` |
 | `tag_scans` | A finder entered a code | `scanner_id`, `code` |
 
-### 6.5 Activity
+#### 6.5 Activity
 
 | Table | Purpose | Important columns |
 | --- | --- | --- |
@@ -221,7 +251,7 @@ Postgres schema `public` is exposed through the API. Schema `private` holds staf
 
 Notifications and timeline rows are inserted by triggers. Clients can mark a notification read. They cannot insert either table directly.
 
-## 7. Run and deploy
+### 7. Run and deploy
 
 1. `npm install`
 2. Copy `.env.example` to `.env.local`. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`. Set `GEMINI_API_KEY` only for local photo tests.
