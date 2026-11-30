@@ -38,6 +38,8 @@ React, TypeScript and Vite · Tailwind CSS · Supabase (Postgres, Auth, Storage,
 
 - **Shukun Zhang:** development
 - **Lily Lu:** main pitcher at the symposium and Google office; staff user research and prototype testing
+- **Ella Yang**
+- **Eric Chen**
 
 ## Technical specification
 
